@@ -823,12 +823,22 @@ class _TabBarScrollPosition extends ScrollPositionWithSingleContext {
   }
 }
 
-// This class, and TabBarScrollPosition, only exist to handle the case
-// where a scrollable TabBar has a non-zero initialIndex.
-class _TabBarScrollController extends ScrollController {
-  _TabBarScrollController(this.tabBar);
+/// The [ScrollController] for a [TabBar] widget.
+final class TabBarScrollController extends ScrollController {
+  /// The state of the [TabBar] widget to which this controller is attached.
+  ///
+  /// Is null if this controller is not attached to a [TabBar].
+  _TabBarState? _tabBar;
 
-  final _TabBarState tabBar;
+  set _tabBarState(_TabBarState tabBarState) {
+    _tabBar = tabBarState;
+  }
+
+  _TabBarState get _tabBarState {
+    assert(_tabBar != null, 'TabBarScrollController is not attached to any TabBar.');
+
+    return _tabBar!;
+  }
 
   @override
   ScrollPosition createScrollPosition(
@@ -840,7 +850,7 @@ class _TabBarScrollController extends ScrollController {
       physics: physics,
       context: context,
       oldPosition: oldPosition,
-      tabBar: tabBar,
+      tabBar: _tabBarState,
     );
   }
 }
@@ -922,6 +932,7 @@ class TabBar extends StatefulWidget implements PreferredSizeWidget {
     super.key,
     required this.tabs,
     this.controller,
+    this.scrollController,
     this.isScrollable = false,
     this.padding,
     this.indicatorColor,
@@ -977,6 +988,7 @@ class TabBar extends StatefulWidget implements PreferredSizeWidget {
     super.key,
     required this.tabs,
     this.controller,
+    this.scrollController,
     this.isScrollable = false,
     this.padding,
     this.indicatorColor,
@@ -1019,6 +1031,11 @@ class TabBar extends StatefulWidget implements PreferredSizeWidget {
   /// If [TabController] is not provided, then the value of [DefaultTabController.of]
   /// will be used.
   final TabController? controller;
+
+  /// The [ScrollController] for this [TabBar].
+  ///
+  /// This controller can be used to manipulate the scroll position of the [TabBar].
+  final TabBarScrollController? scrollController;
 
   /// Whether this tab bar can be scrolled horizontally.
   ///
@@ -1445,7 +1462,7 @@ class TabBar extends StatefulWidget implements PreferredSizeWidget {
 }
 
 class _TabBarState extends State<TabBar> {
-  ScrollController? _scrollController;
+  TabBarScrollController? _internalScrollController;
   TabController? _controller;
   _IndicatorPainter? _indicatorPainter;
   int? _currentIndex;
@@ -1475,6 +1492,14 @@ class _TabBarState extends State<TabBar> {
     } else {
       return _TabsDefaultsM2(context, widget.isScrollable);
     }
+  }
+
+  TabBarScrollController? get _effectiveScrollController {
+    if (widget.scrollController != null) {
+      return widget.scrollController;
+    }
+
+    return _internalScrollController ??= TabBarScrollController();
   }
 
   Decoration _getIndicator(TabBarIndicatorSize indicatorSize) {
@@ -1618,17 +1643,23 @@ class _TabBarState extends State<TabBar> {
     super.didChangeDependencies();
     _updateTabController();
     _initIndicatorPainter();
+
+    _effectiveScrollController?._tabBarState = this;
   }
 
   @override
   void didUpdateWidget(TabBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.controller != oldWidget.controller) {
+    if (widget.controller != oldWidget.controller ||
+        widget.scrollController != oldWidget.scrollController) {
       _updateTabController();
       _initIndicatorPainter();
+
+      final TabBarScrollController? scrollController = _effectiveScrollController;
+
       // Adjust scroll position.
-      if (_scrollController != null && _scrollController!.hasClients) {
-        final ScrollPosition position = _scrollController!.position;
+      if (scrollController != null && scrollController.hasClients) {
+        final ScrollPosition position = scrollController.position;
         if (position is _TabBarScrollPosition) {
           position.markNeedsPixelsCorrection();
         }
@@ -1662,7 +1693,7 @@ class _TabBarState extends State<TabBar> {
       _controller!.removeListener(_handleTabControllerTick);
     }
     _controller = null;
-    _scrollController?.dispose();
+    _internalScrollController?.dispose();
     // We don't own the _controller Animation, so it's not disposed here.
     super.dispose();
   }
@@ -1686,8 +1717,13 @@ class _TabBarState extends State<TabBar> {
     return clampDouble(tabCenter + paddingStart - viewportWidth / 2.0, minExtent, maxExtent);
   }
 
-  double _tabCenteredScrollOffset(int index) {
-    final ScrollPosition position = _scrollController!.position;
+  double? _tabCenteredScrollOffset(int index) {
+    final ScrollPosition? position = _effectiveScrollController?.position;
+
+    if (position == null) {
+      return null;
+    }
+
     return _tabScrollOffset(
       index,
       position.viewportDimension,
@@ -1701,18 +1737,27 @@ class _TabBarState extends State<TabBar> {
   }
 
   void _scrollToCurrentIndex() {
-    final double offset = _tabCenteredScrollOffset(_currentIndex!);
-    _scrollController!.animateTo(offset, duration: kTabScrollDuration, curve: Curves.ease);
+    final double? offset = _tabCenteredScrollOffset(_currentIndex!);
+
+    if (offset == null) {
+      return;
+    }
+
+    _effectiveScrollController?.animateTo(offset, duration: kTabScrollDuration, curve: Curves.ease);
   }
 
   void _scrollToControllerValue() {
     final double? leadingPosition = _currentIndex! > 0
         ? _tabCenteredScrollOffset(_currentIndex! - 1)
         : null;
-    final double middlePosition = _tabCenteredScrollOffset(_currentIndex!);
+    final double? middlePosition = _tabCenteredScrollOffset(_currentIndex!);
     final double? trailingPosition = _currentIndex! < maxTabIndex
         ? _tabCenteredScrollOffset(_currentIndex! + 1)
         : null;
+
+    if (middlePosition == null) {
+      return;
+    }
 
     final double index = _controller!.index.toDouble();
     final double value = _controller!.animation!.value;
@@ -1730,7 +1775,7 @@ class _TabBarState extends State<TabBar> {
             : lerpDouble(middlePosition, trailingPosition, value - index)!,
     };
 
-    _scrollController!.jumpTo(offset);
+    _effectiveScrollController?.jumpTo(offset);
   }
 
   void _handleTabControllerAnimationTick() {
@@ -2015,14 +2060,14 @@ class _TabBarState extends State<TabBar> {
               start: _kStartOffset,
             ).add(widget.padding ?? EdgeInsets.zero)
           : widget.padding;
-      _scrollController ??= _TabBarScrollController(this);
+
       tabBar = ScrollConfiguration(
         // The scrolling tabs should not show an overscroll indicator.
         behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
         child: SingleChildScrollView(
           dragStartBehavior: widget.dragStartBehavior,
           scrollDirection: Axis.horizontal,
-          controller: _scrollController,
+          controller: _effectiveScrollController,
           padding: effectivePadding,
           physics: widget.physics,
           child: tabBar,
