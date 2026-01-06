@@ -5,6 +5,7 @@
 import 'package:code_assets/code_assets.dart';
 import 'package:data_assets/data_assets.dart';
 import 'package:file/file.dart' show FileSystem;
+import 'package:font_asset/font_asset.dart' show FontAssetsExtension;
 import 'package:hooks/hooks.dart';
 
 import '../../base/common.dart' show throwToolExit;
@@ -176,7 +177,10 @@ final class WebAssetTarget extends AssetBuildTarget {
   WebAssetTarget({required super.supportedAssetTypes});
 
   @override
-  List<ProtocolExtension> get extensions => <ProtocolExtension>[...dataAssetExtensions];
+  List<ProtocolExtension> get extensions => <ProtocolExtension>[
+    ...dataAssetExtensions,
+    FontAssetsExtension(),
+  ];
 
   @override
   String get targetString => 'web';
@@ -252,6 +256,7 @@ final class LinuxAssetTarget extends CodeAssetTarget {
   List<ProtocolExtension> get extensions => <ProtocolExtension>[
     ...codeAssetExtensions,
     ...dataAssetExtensions,
+    FontAssetsExtension(),
   ];
 }
 
