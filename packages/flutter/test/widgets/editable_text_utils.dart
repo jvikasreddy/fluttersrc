@@ -140,3 +140,148 @@ class OverflowWidgetTextEditingController extends TextEditingController {
     );
   }
 }
+
+class BasicTestTextField extends StatefulWidget {
+  const BasicTestTextField({
+    super.key,
+    this.autofillHints = const <String>[],
+    this.autofocus = false,
+    this.contextMenuBuilder,
+    this.focusNode,
+    this.groupId = EditableText,
+    this.maxLines = 1,
+    this.onChanged,
+    this.readOnly = false,
+    this.showCursor,
+    this.style,
+    this.controller,
+  });
+
+  final Iterable<String>? autofillHints;
+  final bool autofocus;
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
+  final FocusNode? focusNode;
+  final Object groupId;
+  final int? maxLines;
+  final ValueChanged<String>? onChanged;
+  final bool readOnly;
+  final bool? showCursor;
+  final TextStyle? style;
+  final TextEditingController? controller;
+
+  @override
+  State<BasicTestTextField> createState() => _BasicTestTextFieldState();
+}
+
+class _BasicTestTextFieldState extends State<BasicTestTextField>
+    implements TextSelectionGestureDetectorBuilderDelegate {
+  TextEditingController? _controller;
+  TextEditingController get _effectiveController =>
+      widget.controller ?? (_controller ??= TextEditingController());
+  FocusNode? _focusNode;
+  FocusNode get _effectiveFocusNode => widget.focusNode ?? (_focusNode ??= FocusNode());
+
+  late _BasicTestTextFieldSelectionGestureDetectorBuilder _selectionGestureDetectorBuilder;
+
+  // API for TextSelectionGestureDetectorBuilderDelegate.
+  @override
+  late bool forcePressEnabled;
+
+  @override
+  final GlobalKey<EditableTextState> editableTextKey = GlobalKey<EditableTextState>();
+
+  @override
+  bool get selectionEnabled => true;
+  // End of API for TextSelectionGestureDetectorBuilderDelegate.
+
+  @override
+  void initState() {
+    super.initState();
+    _selectionGestureDetectorBuilder = _BasicTestTextFieldSelectionGestureDetectorBuilder(
+      state: this,
+    );
+  }
+
+  @override
+  void dispose() {
+    _focusNode?.dispose();
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  static const Color _red = Color(0xFFF44336); // Colors.red.
+
+  @override
+  Widget build(BuildContext context) {
+    final bool cursorOpacityAnimates = switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => true,
+      _ => false,
+    };
+    forcePressEnabled = switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => true,
+      _ => false,
+    };
+    return _selectionGestureDetectorBuilder.buildGestureDetector(
+      behavior: HitTestBehavior.translucent,
+      child: EditableText(
+        key: editableTextKey,
+        autofillHints: widget.autofillHints,
+        autofocus: widget.autofocus,
+        backgroundCursorColor: _red, // Colors.red
+        contextMenuBuilder: widget.contextMenuBuilder,
+        cursorColor: _red, // Colors.red
+        cursorOpacityAnimates: cursorOpacityAnimates,
+        focusNode: _effectiveFocusNode,
+        groupId: widget.groupId,
+        maxLines: widget.maxLines,
+        onChanged: widget.onChanged,
+        readOnly: widget.readOnly,
+        rendererIgnoresPointer: true, // for gestures.
+        selectionControls: basicTestTextSelectionHandleControls,
+        showCursor: widget.showCursor,
+        style: widget.style ?? const TextStyle(),
+        controller: _effectiveController,
+      ),
+    );
+  }
+}
+
+class _BasicTestTextFieldSelectionGestureDetectorBuilder
+    extends TextSelectionGestureDetectorBuilder {
+  _BasicTestTextFieldSelectionGestureDetectorBuilder({required _BasicTestTextFieldState state})
+    : super(delegate: state);
+
+  @override
+  void onUserTap() {
+    // BasicTestTextField does not have an onTap callback.
+  }
+
+  @override
+  bool get onUserTapAlwaysCalled => false;
+}
+
+class BasicTestTextSelectionHandleControls extends TextSelectionControls
+    with TextSelectionHandleControls {
+  @override
+  Widget buildHandle(
+    BuildContext context,
+    TextSelectionHandleType type,
+    double textLineHeight, [
+    VoidCallback? onTap,
+  ]) {
+    return const SizedBox.shrink();
+  }
+
+  @override
+  Offset getHandleAnchor(TextSelectionHandleType type, double textLineHeight) {
+    return Offset.zero;
+  }
+
+  @override
+  Size getHandleSize(double textLineHeight) {
+    return Size.zero;
+  }
+}
+
+final TextSelectionControls basicTestTextSelectionHandleControls =
+    BasicTestTextSelectionHandleControls();
