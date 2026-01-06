@@ -635,33 +635,27 @@ class _FlutterVersionGit extends FlutterVersion {
         workingDirectory: flutterRoot,
       );
 
-  String? _repositoryUrl;
-  @override
-  String? get repositoryUrl {
-    if (_repositoryUrl == null) {
-      final String gitChannel = _git
-          .runSync([
-            'rev-parse',
-            '--abbrev-ref',
-            '--symbolic',
-            kGitTrackingUpstream,
-          ], workingDirectory: flutterRoot)
-          .stdout
-          .trim();
       final int slash = gitChannel.indexOf('/');
       if (slash != -1) {
         final String remote = gitChannel.substring(0, slash);
-        _repositoryUrl = _git
-            .runSync(['ls-remote', '--get-url', remote], workingDirectory: flutterRoot)
-            .stdout
-            .trim();
+        final Map<String, String> environment = Map<String, String>.of(globals.platform.environment)
+          ..remove('GIT_DIR')
+          ..remove('GIT_INDEX_FILE')
+          ..remove('GIT_WORK_TREE')
+          ..remove('GIT_OBJECT_DIRECTORY')
+          ..remove('GIT_ALTERNATE_OBJECT_DIRECTORIES');
+        _repositoryUrl = _git.runSync(
+          <String>['ls-remote', '--get-url', remote],
+          environment: environment,
+          workingDirectory: flutterRoot,
+        ).stdout.trim();
       }
     }
     return _repositoryUrl;
-  }
-
-  @override
-  String get devToolsVersion => globals.cache.devToolsVersion;
+}
+// ← closes get repositoryUrl {
+@override
+String get devToolsVersion => globals.cache.devToolsVersion;
 
   @override
   String get dartSdkVersion => globals.cache.dartSdkVersion;
