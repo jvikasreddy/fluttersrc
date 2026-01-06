@@ -1290,6 +1290,7 @@ class SelectionOverlay {
         localPosition: details.localPosition,
         sourceTimeStamp: details.sourceTimeStamp,
         kind: details.kind,
+        buttons: details.buttons,
       );
       onStartHandleDragStart?.call(startDetails);
     }
@@ -1411,6 +1412,7 @@ class SelectionOverlay {
         localPosition: details.localPosition,
         sourceTimeStamp: details.sourceTimeStamp,
         kind: details.kind,
+        buttons: details.buttons,
       );
       onEndHandleDragStart?.call(startDetails);
     }
@@ -2441,17 +2443,25 @@ class TextSelectionGestureDetectorBuilder {
     // vs [TapGestureRecognizer.onSecondaryTapUp] instead of having to track state in
     // renderEditable. When this migration is complete we should remove this hack.
     // See https://github.com/flutter/flutter/issues/115130.
-    renderEditable.handleTapDown(TapDownDetails(globalPosition: details.globalPosition));
+    renderEditable.handleTapDown(
+      TapDownDetails(
+        globalPosition: details.globalPosition,
+        kind: details.kind,
+        buttons: details.buttons,
+      ),
+    );
     // The selection overlay should only be shown when the user is interacting
     // through a touch screen (via either a finger or a stylus). A mouse shouldn't
     // trigger the selection overlay.
     // For backwards-compatibility, we treat a null kind the same as touch.
-    final PointerDeviceKind? kind = details.kind;
+    final PointerDeviceKind kind = details.kind;
     // TODO(justinmc): Should a desktop platform show its selection toolbar when
     // receiving a tap event?  Say a Windows device with a touchscreen.
     // https://github.com/flutter/flutter/issues/106586
     _shouldShowSelectionToolbar =
-        kind == null || kind == PointerDeviceKind.touch || kind == PointerDeviceKind.stylus;
+        kind == PointerDeviceKind.unknown ||
+        kind == PointerDeviceKind.touch ||
+        kind == PointerDeviceKind.stylus;
     _shouldShowSelectionHandles = _shouldShowSelectionToolbar;
 
     // It is impossible to extend the selection when the shift key is pressed, if the
@@ -2904,10 +2914,16 @@ class TextSelectionGestureDetectorBuilder {
     // vs [TapGestureRecognizer.onSecondaryTapUp] instead of having to track state in
     // renderEditable. When this migration is complete we should remove this hack.
     // See https://github.com/flutter/flutter/issues/115130.
-    renderEditable.handleSecondaryTapDown(TapDownDetails(globalPosition: details.globalPosition));
+    renderEditable.handleSecondaryTapDown(
+      TapDownDetails(
+        globalPosition: details.globalPosition,
+        kind: details.kind,
+        buttons: details.buttons,
+      ),
+    );
     _shouldShowSelectionToolbar = true;
     _shouldShowSelectionHandles =
-        details.kind == null ||
+        details.kind == PointerDeviceKind.unknown ||
         details.kind == PointerDeviceKind.touch ||
         details.kind == PointerDeviceKind.stylus;
   }
@@ -3060,9 +3076,11 @@ class TextSelectionGestureDetectorBuilder {
     if (!delegate.selectionEnabled) {
       return;
     }
-    final PointerDeviceKind? kind = details.kind;
+    final PointerDeviceKind kind = details.kind;
     _shouldShowSelectionToolbar =
-        kind == null || kind == PointerDeviceKind.touch || kind == PointerDeviceKind.stylus;
+        kind == PointerDeviceKind.unknown ||
+        kind == PointerDeviceKind.touch ||
+        kind == PointerDeviceKind.stylus;
     _shouldShowSelectionHandles = _shouldShowSelectionToolbar;
 
     _dragStartSelection = renderEditable.selection;
@@ -3102,7 +3120,6 @@ class TextSelectionGestureDetectorBuilder {
             case PointerDeviceKind.invertedStylus:
             case PointerDeviceKind.touch:
             case PointerDeviceKind.unknown:
-            case null:
           }
         case TargetPlatform.android:
         case TargetPlatform.fuchsia:
@@ -3126,7 +3143,6 @@ class TextSelectionGestureDetectorBuilder {
                 );
                 _showMagnifierIfSupportedByPlatform(details.globalPosition);
               }
-            case null:
           }
         case TargetPlatform.linux:
         case TargetPlatform.macOS:
@@ -3186,7 +3202,6 @@ class TextSelectionGestureDetectorBuilder {
             return _showMagnifierIfSupportedByPlatform(details.globalPosition);
           case PointerDeviceKind.mouse:
           case PointerDeviceKind.trackpad:
-          case null:
             return;
         }
       }
@@ -3212,7 +3227,6 @@ class TextSelectionGestureDetectorBuilder {
               case PointerDeviceKind.invertedStylus:
               case PointerDeviceKind.touch:
               case PointerDeviceKind.unknown:
-              case null:
                 // Triple tap to drag is not present on these platforms when using
                 // non-precise pointer devices at the moment.
                 break;
@@ -3252,7 +3266,6 @@ class TextSelectionGestureDetectorBuilder {
             case PointerDeviceKind.invertedStylus:
             case PointerDeviceKind.touch:
             case PointerDeviceKind.unknown:
-            case null:
               break;
           }
           return;
@@ -3280,8 +3293,6 @@ class TextSelectionGestureDetectorBuilder {
                 );
                 return _showMagnifierIfSupportedByPlatform(details.globalPosition);
               }
-            case null:
-              break;
           }
           return;
         case TargetPlatform.macOS:

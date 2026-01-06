@@ -1730,13 +1730,7 @@ class _DefaultSemanticsGestureDelegate extends SemanticsGestureDelegate {
     return () {
       final Offset localCenter = _getLocalRectFromRenderObject(renderObject).center;
       final Offset globalCenter = _transformOffsetToGlobal(renderObject, localCenter);
-      tap.onTapDown?.call(
-        TapDownDetails(
-          globalPosition: globalCenter,
-          localPosition: localCenter,
-          kind: PointerDeviceKind.unknown,
-        ),
-      );
+      tap.onTapDown?.call(TapDownDetails(globalPosition: globalCenter, localPosition: localCenter));
       tap.onTapUp?.call(
         TapUpDetails(
           globalPosition: globalCenter,
@@ -1791,10 +1785,20 @@ class _DefaultSemanticsGestureDelegate extends SemanticsGestureDelegate {
             final Offset newLocalOffset = localCenter + details.delta;
             final Offset newGlobalOffset = _transformOffsetToGlobal(renderObject, newLocalOffset);
             horizontal.onDown?.call(
-              DragDownDetails(localPosition: localCenter, globalPosition: globalCenter),
+              DragDownDetails(
+                localPosition: localCenter,
+                globalPosition: globalCenter,
+                kind: details.kind,
+                buttons: details.buttons,
+              ),
             );
             horizontal.onStart?.call(
-              DragStartDetails(localPosition: localCenter, globalPosition: globalCenter),
+              DragStartDetails(
+                localPosition: localCenter,
+                globalPosition: globalCenter,
+                kind: details.kind,
+                buttons: details.buttons,
+              ),
             );
             horizontal.onUpdate?.call(details);
             horizontal.onEnd?.call(
@@ -1802,6 +1806,8 @@ class _DefaultSemanticsGestureDelegate extends SemanticsGestureDelegate {
                 primaryVelocity: 0.0,
                 localPosition: newLocalOffset,
                 globalPosition: newGlobalOffset,
+                kind: details.kind,
+                buttons: details.buttons,
               ),
             );
           };
@@ -1815,14 +1821,29 @@ class _DefaultSemanticsGestureDelegate extends SemanticsGestureDelegate {
             final Offset newGlobalOffset = _transformOffsetToGlobal(renderObject, newLocalOffset);
 
             pan.onDown?.call(
-              DragDownDetails(localPosition: localCenter, globalPosition: globalCenter),
+              DragDownDetails(
+                localPosition: localCenter,
+                globalPosition: globalCenter,
+                kind: details.kind,
+                buttons: details.buttons,
+              ),
             );
             pan.onStart?.call(
-              DragStartDetails(localPosition: localCenter, globalPosition: globalCenter),
+              DragStartDetails(
+                localPosition: localCenter,
+                globalPosition: globalCenter,
+                kind: details.kind,
+                buttons: details.buttons,
+              ),
             );
             pan.onUpdate?.call(details);
             pan.onEnd?.call(
-              DragEndDetails(localPosition: newLocalOffset, globalPosition: newGlobalOffset),
+              DragEndDetails(
+                localPosition: newLocalOffset,
+                globalPosition: newGlobalOffset,
+                kind: details.kind,
+                buttons: details.buttons,
+              ),
             );
           };
 
@@ -1850,10 +1871,20 @@ class _DefaultSemanticsGestureDelegate extends SemanticsGestureDelegate {
             final Offset newLocalOffset = localCenter + details.delta;
             final Offset newGlobalOffset = _transformOffsetToGlobal(renderObject, newLocalOffset);
             vertical.onDown?.call(
-              DragDownDetails(localPosition: localCenter, globalPosition: globalCenter),
+              DragDownDetails(
+                localPosition: localCenter,
+                globalPosition: globalCenter,
+                kind: details.kind,
+                buttons: details.buttons,
+              ),
             );
             vertical.onStart?.call(
-              DragStartDetails(localPosition: localCenter, globalPosition: globalCenter),
+              DragStartDetails(
+                localPosition: localCenter,
+                globalPosition: globalCenter,
+                kind: details.kind,
+                buttons: details.buttons,
+              ),
             );
             vertical.onUpdate?.call(details);
             vertical.onEnd?.call(
@@ -1861,6 +1892,8 @@ class _DefaultSemanticsGestureDelegate extends SemanticsGestureDelegate {
                 primaryVelocity: 0.0,
                 localPosition: newLocalOffset,
                 globalPosition: newGlobalOffset,
+                kind: details.kind,
+                buttons: details.buttons,
               ),
             );
           };
@@ -1873,14 +1906,29 @@ class _DefaultSemanticsGestureDelegate extends SemanticsGestureDelegate {
             final Offset newLocalOffset = localCenter + details.delta;
             final Offset newGlobalOffset = _transformOffsetToGlobal(renderObject, newLocalOffset);
             pan.onDown?.call(
-              DragDownDetails(localPosition: localCenter, globalPosition: globalCenter),
+              DragDownDetails(
+                localPosition: localCenter,
+                globalPosition: globalCenter,
+                kind: details.kind,
+                buttons: details.buttons,
+              ),
             );
             pan.onStart?.call(
-              DragStartDetails(localPosition: localCenter, globalPosition: globalCenter),
+              DragStartDetails(
+                localPosition: localCenter,
+                globalPosition: globalCenter,
+                kind: details.kind,
+                buttons: details.buttons,
+              ),
             );
             pan.onUpdate?.call(details);
             pan.onEnd?.call(
-              DragEndDetails(localPosition: newLocalOffset, globalPosition: newGlobalOffset),
+              DragEndDetails(
+                localPosition: newLocalOffset,
+                globalPosition: newGlobalOffset,
+                kind: details.kind,
+                buttons: details.buttons,
+              ),
             );
           };
 
