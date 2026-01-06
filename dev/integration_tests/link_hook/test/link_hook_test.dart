@@ -14,7 +14,7 @@ void main() {
   });
 
   test('generated file is up to date', () async {
-    final ProcessResult result = await Process.run('dart', <String>[
+    final ProcessResult result = await Process.run('flutter', <String>[
       'run',
       'ffigen',
       '--config',

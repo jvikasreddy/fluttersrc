@@ -3,7 +3,7 @@ name: LinkHookBindings
 description: |
   Bindings for `src/link_hook.h`.
 
-  Regenerate bindings with `dart run ffigen --config ffigen.yaml`.
+  Regenerate bindings with `flutter run ffigen --config ffigen.yaml`.
 output: 'lib/link_hook_bindings_generated.dart'
 headers:
   entry-points:
